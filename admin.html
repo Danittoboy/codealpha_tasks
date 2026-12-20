@@ -1,0 +1,539 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Bus Pass System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f5fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 25px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #174b8a;
+        }
+
+        h1 {
+            margin-top: 20px;
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-bottom: 25px;
+        }
+
+        .logout {
+            float: right;
+            background: #555;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .logout:hover {
+            background: #333;
+        }
+
+        /* Statistics */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .stat-card {
+            padding: 20px;
+            border-radius: 9px;
+            text-align: center;
+            border-left: 5px solid;
+        }
+
+        .stat-card h3 {
+            margin: 0 0 12px;
+            font-size: 14px;
+        }
+
+        .stat-card p {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .total {
+            background: #e8f1ff;
+            border-color: #1769c2;
+            color: #174b8a;
+        }
+
+        .approved {
+            background: #e7f7ed;
+            border-color: #198754;
+            color: #198754;
+        }
+
+        .pending {
+            background: #fff4dc;
+            border-color: #f0ad4e;
+            color: #a66b00;
+        }
+
+        .rejected {
+            background: #fde8e8;
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+
+        /* Search and Filter */
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+
+        .toolbar input,
+        .toolbar select {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .toolbar input {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .toolbar select {
+            min-width: 180px;
+        }
+
+        /* Table */
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 13px 10px;
+            border: 1px solid #ddd;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            background: #174b8a;
+            color: white;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f8faff;
+        }
+
+        tbody tr:hover {
+            background: #edf3fb;
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        .status-approved {
+            color: #198754;
+        }
+
+        .status-pending {
+            color: #d18a00;
+        }
+
+        .status-rejected {
+            color: #dc3545;
+        }
+
+        button {
+            padding: 9px 12px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .approve {
+            background: #198754;
+        }
+
+        .reject {
+            background: #dc3545;
+        }
+
+        .actions form {
+            display: inline-block;
+            margin: 2px;
+        }
+
+        .message {
+            text-align: center;
+            font-weight: bold;
+            color: #198754;
+            margin: 15px 0;
+        }
+
+        .error {
+            color: #dc3545;
+        }
+
+        .no-results {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            color: #777;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 25px;
+            color: #1769c2;
+        }
+
+        @media (max-width: 750px) {
+            body {
+                padding: 8px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .toolbar {
+                flex-direction: column;
+            }
+
+            .toolbar input,
+            .toolbar select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    {% if not logged_in %}
+
+        <h1>Admin Login</h1>
+
+        <p style="text-align:center;">
+            Enter your admin password to access the dashboard.
+        </p>
+
+        {% for category, message in messages %}
+            <p class="message {% if category == 'error' %}error{% endif %}">
+                {{ message }}
+            </p>
+        {% endfor %}
+
+        <form action="{{ url_for('admin_login') }}" method="POST">
+
+            <label for="password">Admin Password</label>
+
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter admin password"
+                required
+                style="width:100%; padding:12px; margin:12px 0;"
+            >
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <p>
+            <a href="{{ url_for('home') }}">Back to Application</a>
+        </p>
+
+    {% else %}
+
+        <a class="logout" href="{{ url_for('admin_logout') }}">
+            Logout
+        </a>
+
+        <h1>Admin Dashboard</h1>
+        <h2>Bus Pass Applications Management</h2>
+
+        {% for category, message in messages %}
+            <p class="message {% if category == 'error' %}error{% endif %}">
+                {{ message }}
+            </p>
+        {% endfor %}
+
+        <!-- Dashboard Statistics -->
+
+        <div class="stats">
+
+            <div class="stat-card total">
+                <h3>Total Applications</h3>
+                <p>{{ applications|length }}</p>
+            </div>
+
+            <div class="stat-card approved">
+                <h3>Approved</h3>
+                <p>{{ applications|selectattr('status', 'equalto', 'Approved')|list|length }}</p>
+            </div>
+
+            <div class="stat-card pending">
+                <h3>Pending</h3>
+                <p>{{ applications|selectattr('status', 'equalto', 'Pending')|list|length }}</p>
+            </div>
+
+            <div class="stat-card rejected">
+                <h3>Rejected</h3>
+                <p>{{ applications|selectattr('status', 'equalto', 'Rejected')|list|length }}</p>
+            </div>
+
+        </div>
+
+        <!-- Search and Filter -->
+
+        <div class="toolbar">
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search by name, email, phone or ID..."
+            >
+
+            <select id="statusFilter">
+                <option value="all">All Applications</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+            </select>
+
+        </div>
+
+        <!-- Applications Table -->
+
+        {% if applications %}
+
+        <div class="table-wrapper">
+
+            <table id="applicationsTable">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Bus Route</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for application in applications %}
+
+                    <tr class="application-row"
+                        data-status="{{ application.status }}">
+
+                        <td>{{ application.id }}</td>
+
+                        <td>{{ application.name }}</td>
+
+                        <td>{{ application.email }}</td>
+
+                        <td>{{ application.phone }}</td>
+
+                        <td>{{ application.route }}</td>
+
+                        <td>{{ application.duration }}</td>
+
+                        <td class="status status-{{ application.status|lower }}">
+                            {{ application.status }}
+                        </td>
+
+                        <td class="actions">
+
+                            {% if application.status == "Pending" %}
+
+                                <form
+                                    action="{{ url_for('update_application', application_id=application.id) }}"
+                                    method="POST">
+
+                                    <input
+                                        type="hidden"
+                                        name="status"
+                                        value="Approved"
+                                    >
+
+                                    <button class="approve" type="submit">
+                                        Approve
+                                    </button>
+
+                                </form>
+
+                                <form
+                                    action="{{ url_for('update_application', application_id=application.id) }}"
+                                    method="POST">
+
+                                    <input
+                                        type="hidden"
+                                        name="status"
+                                        value="Rejected"
+                                    >
+
+                                    <button class="reject" type="submit">
+                                        Reject
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                No action needed
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p id="noResults" class="no-results">
+            No matching applications found.
+        </p>
+
+        {% else %}
+
+            <p style="text-align:center;">
+                No bus pass applications have been submitted yet.
+            </p>
+
+        {% endif %}
+
+        <a class="back-link" href="{{ url_for('home') }}">
+            Back to Application Form
+        </a>
+
+    {% endif %}
+
+</div>
+
+<!-- Search and Filter JavaScript -->
+
+<script>
+
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+    const rows = document.querySelectorAll(".application-row");
+    const noResults = document.getElementById("noResults");
+
+    function filterApplications() {
+
+        if (!searchInput || !statusFilter) return;
+
+        const searchValue = searchInput.value.toLowerCase().trim();
+        const selectedStatus = statusFilter.value;
+
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+
+            const rowText = row.textContent.toLowerCase();
+            const rowStatus = row.dataset.status;
+
+            const matchesSearch = rowText.includes(searchValue);
+
+            const matchesStatus =
+                selectedStatus === "all" ||
+                rowStatus === selectedStatus;
+
+            if (matchesSearch && matchesStatus) {
+
+                row.style.display = "";
+                visibleCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+        if (noResults) {
+            noResults.style.display =
+                visibleCount === 0 ? "block" : "none";
+        }
+
+    }
+
+    if (searchInput && statusFilter) {
+
+        searchInput.addEventListener("input", filterApplications);
+
+        statusFilter.addEventListener("change", filterApplications);
+
+    }
+
+</script>
+
+</body>
+</html>
